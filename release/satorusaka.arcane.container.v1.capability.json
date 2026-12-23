@@ -1,0 +1,67 @@
+{
+  "name": "satorusaka.arcane.container.v1",
+  "report": {
+    "type": "object",
+    "required": [
+      "name",
+      "state",
+      "stateText",
+      "running",
+      "since",
+      "cpu",
+      "memory",
+      "memoryUnit",
+      "memoryShare",
+      "update"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "maxLength": 64
+      },
+      "state": {
+        "type": "string",
+        "maxLength": 12,
+        "enum": [
+          "running",
+          "unhealthy",
+          "partial",
+          "stopped"
+        ]
+      },
+      "stateText": {
+        "type": "string",
+        "maxLength": 16
+      },
+      "running": {
+        "type": "boolean"
+      },
+      "since": {
+        "type": "string",
+        "maxLength": 64
+      },
+      "cpu": {
+        "type": "number",
+        "nullable": true
+      },
+      "memory": {
+        "type": "number",
+        "nullable": true
+      },
+      "memoryUnit": {
+        "type": "string",
+        "maxLength": 4
+      },
+      "memoryShare": {
+        "type": "number",
+        "nullable": true
+      },
+      "update": {
+        "type": "string",
+        "maxLength": 32,
+        "nullable": true
+      }
+    }
+  },
+  "actions": {}
+}
