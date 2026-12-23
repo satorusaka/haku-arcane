@@ -1,0 +1,67 @@
+{
+  "name": "satorusaka.arcane.stacks.v1",
+  "report": {
+    "type": "object",
+    "required": [
+      "total",
+      "trouble",
+      "items"
+    ],
+    "properties": {
+      "total": {
+        "type": "number"
+      },
+      "trouble": {
+        "type": "number"
+      },
+      "items": {
+        "type": "array",
+        "maxItems": 32,
+        "items": {
+          "type": "object",
+          "required": [
+            "name",
+            "running",
+            "total",
+            "state",
+            "updates",
+            "pinSmall",
+            "pinLarge"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "running": {
+              "type": "number"
+            },
+            "total": {
+              "type": "number"
+            },
+            "state": {
+              "type": "string",
+              "maxLength": 12,
+              "enum": [
+                "running",
+                "unhealthy",
+                "partial",
+                "stopped"
+              ]
+            },
+            "updates": {
+              "type": "number"
+            },
+            "pinSmall": {
+              "type": "boolean"
+            },
+            "pinLarge": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  },
+  "actions": {}
+}

@@ -1,0 +1,28 @@
+import { defineExtension } from 'haku-sdk/extension'
+import { container, overview, stacks, updates } from './src/capabilities.ts'
+import containerWidget from './src/container.ts'
+import overviewWidget from './src/overview.ts'
+import stacksWidget from './src/stacks.ts'
+import updatesWidget from './src/updates.ts'
+
+export default defineExtension({
+  id: 'satorusaka.arcane',
+  title: 'Arcane',
+  description: 'Your Docker containers, stacks and available updates, from your own Arcane.',
+  icon: 'deployed_code',
+  repository: 'satorusaka/haku-arcane',
+  version: '1.0.0',
+  widgets: [updatesWidget, containerWidget, stacksWidget, overviewWidget],
+  capabilities: [updates, container, stacks, overview],
+  settings: [
+    { key: 'address', label: 'Arcane address', type: 'address' },
+    { key: 'apiKey', label: 'API key', secret: true },
+  ],
+  apiKey: { setting: 'apiKey', create: { setting: 'address', path: '/system/api-keys' } },
+  runtime: {
+    module: 'src/module.ts',
+    refreshSeconds: 30,
+    local: [{ setting: 'address', protocols: ['http', 'https'], purpose: 'Reads your containers from Arcane' }],
+    sendTo: { apiKey: ['local:address'] },
+  },
+})

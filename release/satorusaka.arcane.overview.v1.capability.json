@@ -1,0 +1,78 @@
+{
+  "name": "satorusaka.arcane.overview.v1",
+  "report": {
+    "type": "object",
+    "required": [
+      "host",
+      "running",
+      "stopped",
+      "unhealthy",
+      "updates",
+      "busiest"
+    ],
+    "properties": {
+      "host": {
+        "type": "string",
+        "maxLength": 64
+      },
+      "running": {
+        "type": "number"
+      },
+      "stopped": {
+        "type": "number"
+      },
+      "unhealthy": {
+        "type": "number"
+      },
+      "updates": {
+        "type": "number"
+      },
+      "busiest": {
+        "type": "array",
+        "maxItems": 32,
+        "items": {
+          "type": "object",
+          "required": [
+            "name",
+            "state",
+            "cpu",
+            "memory",
+            "memoryUnit",
+            "share"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "state": {
+              "type": "string",
+              "maxLength": 12,
+              "enum": [
+                "running",
+                "unhealthy",
+                "partial",
+                "stopped"
+              ]
+            },
+            "cpu": {
+              "type": "number",
+              "nullable": true
+            },
+            "memory": {
+              "type": "number"
+            },
+            "memoryUnit": {
+              "type": "string",
+              "maxLength": 4
+            },
+            "share": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    }
+  },
+  "actions": {}
+}

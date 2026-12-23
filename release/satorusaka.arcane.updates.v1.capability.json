@@ -1,0 +1,62 @@
+{
+  "name": "satorusaka.arcane.updates.v1",
+  "report": {
+    "type": "object",
+    "required": [
+      "count",
+      "checkedAt",
+      "names",
+      "items"
+    ],
+    "properties": {
+      "count": {
+        "type": "number"
+      },
+      "checkedAt": {
+        "type": "string",
+        "maxLength": 32,
+        "nullable": true
+      },
+      "names": {
+        "type": "string",
+        "maxLength": 160
+      },
+      "items": {
+        "type": "array",
+        "maxItems": 32,
+        "items": {
+          "type": "object",
+          "required": [
+            "name",
+            "stack",
+            "from",
+            "to",
+            "major"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "stack": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "from": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "to": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "major": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  },
+  "actions": {}
+}

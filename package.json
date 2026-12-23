@@ -1,0 +1,21 @@
+{
+  "name": "haku-arcane",
+  "private": true,
+  "type": "module",
+  "description": "Docker containers from Arcane on Haku displays.",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "typecheck": "tsc",
+    "check": "haku check",
+    "build": "haku build",
+    "preview": "haku preview",
+    "dev": "haku dev",
+    "verify": "haku verify",
+    "test": "node --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.1",
+    "haku-sdk": "0.2.0",
+    "typescript": "5.9.3"
+  }
+}

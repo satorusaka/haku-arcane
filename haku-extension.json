@@ -1,0 +1,92 @@
+{
+  "formatVersion": 1,
+  "id": "satorusaka.arcane",
+  "title": "Arcane",
+  "description": "Your Docker containers, stacks and available updates, from your own Arcane.",
+  "icon": "deployed_code",
+  "repository": "satorusaka/haku-arcane",
+  "version": "1.0.0",
+  "compatibility": {
+    "serverMajor": 1
+  },
+  "sdk": "0.2.0",
+  "widgets": [
+    {
+      "path": "release/satorusaka.arcane.container.widget.json",
+      "sha256": "360f1495eed5dd489f6e19eab33334c57ebfba6948ef893a8d5e4faea676aefa"
+    },
+    {
+      "path": "release/satorusaka.arcane.overview.widget.json",
+      "sha256": "0d1e599b427f3f154d9fc1db69fb1816d45bf753591e58ccd885af5fa083d648"
+    },
+    {
+      "path": "release/satorusaka.arcane.stacks.widget.json",
+      "sha256": "f6ff10c39868779bf5aad1eff9c7324e910708fdf131205ba85ee4ae014bfbcc"
+    },
+    {
+      "path": "release/satorusaka.arcane.updates.widget.json",
+      "sha256": "63666c30ebe340fb959d1bc874fd6e1d316ba967043b1510bad3a380dc33d1a2"
+    }
+  ],
+  "capabilities": [
+    {
+      "path": "release/satorusaka.arcane.container.v1.capability.json",
+      "sha256": "ed4835d93ecf5227029c89d99c50f7db2d432f598aff94f202361bd4c20c709d"
+    },
+    {
+      "path": "release/satorusaka.arcane.overview.v1.capability.json",
+      "sha256": "b2744ac7d68ebf9e9146a9d26f00eb413fafdb43bf755dfe349f486d19045be3"
+    },
+    {
+      "path": "release/satorusaka.arcane.stacks.v1.capability.json",
+      "sha256": "ff8556fd514941dd254e4844c284046ec0f1acecfe3361b7e2986b3ccf24e89f"
+    },
+    {
+      "path": "release/satorusaka.arcane.updates.v1.capability.json",
+      "sha256": "1d2d970343caf26aac43e0f8cbfd43a32df267fb66d04dd748c2ef5c1dfe4ac7"
+    }
+  ],
+  "connection": {
+    "settings": [
+      {
+        "key": "address",
+        "label": "Arcane address",
+        "type": "address"
+      },
+      {
+        "key": "apiKey",
+        "label": "API key",
+        "secret": true
+      }
+    ],
+    "apiKey": {
+      "setting": "apiKey",
+      "create": {
+        "setting": "address",
+        "path": "/system/api-keys"
+      }
+    }
+  },
+  "runtime": {
+    "module": {
+      "path": "release/runtime.js",
+      "sha256": "e603a639c22fb9d7e38289fa60a46aaca239fb96588ba864a2abb12b6797f21b"
+    },
+    "refreshSeconds": 30,
+    "local": [
+      {
+        "setting": "address",
+        "protocols": [
+          "http",
+          "https"
+        ],
+        "purpose": "Reads your containers from Arcane"
+      }
+    ],
+    "sendTo": {
+      "apiKey": [
+        "local:address"
+      ]
+    }
+  }
+}
