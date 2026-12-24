@@ -10,9 +10,16 @@ test('the release has four widgets, and asks for an address and a key', () => {
   assert.deepEqual(connection.settings.map(({ key, secret = false }: { key: string; secret?: boolean }) => [key, secret]), [['address', false], ['apiKey', true]])
 })
 
-test('the module reaches only Arcane, which alone gets the key, and changes nothing', () => {
+test('the module reaches only Arcane, which alone gets the key', () => {
   assert.deepEqual(runtime.network ?? [], [])
   assert.deepEqual(runtime.local.map(({ setting }: { setting: string }) => setting), ['address'])
   assert.deepEqual(runtime.sendTo, { apiKey: ['local:address'] })
-  assert.ok(!runtime.actions)
+})
+
+test('only Available updates has buttons, and they are off until the Owner allows updates', async () => {
+  for (const { path } of widgets) {
+    const release = await readFile(new URL(`../${path}`, import.meta.url), 'utf8')
+    assert.equal(release.includes('"action"'), path.includes('.updates.'), path)
+    if (path.includes('.updates.')) assert.equal(JSON.parse(release).settings.allow.default, false)
+  }
 })

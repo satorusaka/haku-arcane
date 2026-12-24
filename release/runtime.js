@@ -21,6 +21,7 @@ var __module = (() => {
   var module_exports = {};
   __export(module_exports, {
     catalog: () => catalog,
+    invoke: () => invoke,
     refresh: () => refresh
   });
 
@@ -88,14 +89,24 @@ var __module = (() => {
   var pinned = { small: 2, large: 3 };
   var state = { type: "string", maxLength: 12, enum: ["running", "unhealthy", "partial", "stopped"] };
   var updates = defineCapability({
-    name: "satorusaka.arcane.updates.v1",
+    name: "satorusaka.arcane.updates.v2",
     report: object({
       count,
       checkedAt: maybe(32),
       names: words(160),
-      items: { type: "array", maxItems: rows, items: object({ name: words(64), stack: words(64), from: words(32), to: words(32), major: flag }) }
+      items: { type: "array", maxItems: rows, items: object({
+        // The container's whole name, which stays the same when an update gives it a new id.
+        id: words(255),
+        name: words(64),
+        stack: words(64),
+        from: words(32),
+        to: words(32),
+        major: flag,
+        updating: flag,
+        problem: maybe(48)
+      }) }
     }),
-    actions: {}
+    actions: { update: { args: object({ container: words(255) }) } }
   });
   var container = defineCapability({
     name: "satorusaka.arcane.container.v1",
@@ -143,11 +154,15 @@ var __module = (() => {
   var listed = /* @__PURE__ */ new Map();
   var hostsListed = "";
   var read;
+  var started = /* @__PURE__ */ new Map();
+  var updateLimitMs = 30 * 6e4;
+  var problemMs = 10 * 6e4;
   var server = (ctx) => ctx.settings.address.includes("://") ? ctx.settings.address : `http://${ctx.settings.address}`;
-  var send = (ctx, path) => ctx.fetch(new URL(`/api${path}`, server(ctx)), { headers: { "X-API-Key": ctx.secret("apiKey") } });
+  var send = (ctx, path, method = "GET") => ctx.fetch(new URL(`/api${path}`, server(ctx)), { method, headers: { "X-API-Key": ctx.secret("apiKey") } });
+  var unknownKey = (ctx) => ctx.keyRejected("Arcane doesn\u2019t know this key.");
   async function ask(ctx, path) {
     const response = await send(ctx, path);
-    if (response.status === 401) throw ctx.keyRejected("Arcane doesn\u2019t know this key.");
+    if (response.status === 401) throw unknownKey(ctx);
     if (response.status === 403) {
       const permission = /permission denied: ([\w:.-]+)/.exec(await response.text())?.[1];
       throw ctx.keyRejected(permission ? `Turn on ${permission} for this key.` : "This key may not read containers.");
@@ -182,14 +197,32 @@ var __module = (() => {
     return stack && service && name === `${stack}-${service}-1` ? stack === service ? service : `${stack}-${service}` : name;
   }
   var nameOf = ({ names }) => names[0]?.replace(/^\//, "") ?? "";
+  var baseOf = (host) => `/agents/${encodeURIComponent(host.id)}`;
+  var keyOf = (host, container2) => `${host.id}/${nameOf(container2)}`;
+  async function follow(ctx, host, containers) {
+    const own = [...started].filter(([key]) => key.startsWith(`${host.id}/`));
+    if (!own.length) return;
+    const done = own.some(([, { problem }]) => !problem) ? await ask(ctx, `${baseOf(host)}/updater/history?limit=50`).then(({ data }) => data ?? [], () => []) : [];
+    for (const [key, update] of own) {
+      const now = containers.find((container2) => keyOf(host, container2) === key);
+      const result = done.find(({ resourceId, startTime }) => resourceId === update.container.id && Date.parse(startTime) >= update.since);
+      if (now && (now.id !== update.container.id || !waiting(now))) started.delete(key);
+      else if (update.problem) {
+        if (ctx.now() - update.at > problemMs) started.delete(key);
+      } else if (result?.status === "failed") started.set(key, { ...update, at: ctx.now(), problem: "Update failed" });
+      else if (result || ctx.now() - update.at > updateLimitMs) started.delete(key);
+      else if (!now) containers.push(update.container);
+    }
+  }
   async function readHost(ctx, host) {
-    const base = `/agents/${encodeURIComponent(host.id)}`;
+    const base = baseOf(host);
     const [containers, stacks2] = await Promise.all([
       // Arcane adds CPU and memory only to a list sorted by them.
       all(ctx, `${base}/containers?sort=memoryUsage&order=desc`),
       all(ctx, `${base}/projects`)
     ]);
     const named = containers.filter(nameOf);
+    await follow(ctx, host, named);
     return { containers: named, stacks: stacks2, names: new Map(named.map((container2) => [container2, shortName(container2).slice(0, 64)])) };
   }
   async function current(ctx) {
@@ -231,11 +264,21 @@ var __module = (() => {
     const [from, to] = [version(updateInfo?.currentVersion ?? ""), version(updateInfo?.latestVersion ?? "")];
     return to && to !== from ? to : null;
   };
-  function updatesReport({ containers, names }) {
+  function updatesReport(host, { containers, names }) {
     const found = containers.filter(waiting).map((container2) => {
       const from = version(container2.updateInfo.currentVersion);
       const to = newVersion(container2);
-      return { name: names.get(container2), stack: (container2.labels?.["com.docker.compose.project"] ?? "").slice(0, 64), from: to ? from : "", to: to ?? "New image", major: Boolean(to && isMajor(from, to)) };
+      const update = started.get(keyOf(host, container2));
+      return {
+        id: nameOf(container2),
+        name: names.get(container2),
+        stack: (container2.labels?.["com.docker.compose.project"] ?? "").slice(0, 64),
+        from: to ? from : "",
+        to: to ?? "New image",
+        major: Boolean(to && isMajor(from, to)),
+        updating: Boolean(update && !update.problem),
+        problem: update?.problem ?? null
+      };
     }).sort((a, b) => a.name.localeCompare(b.name));
     const checks = containers.map(({ updateInfo }) => Date.parse(updateInfo?.checkTime ?? "")).filter((at) => at > 0);
     const first = found.slice(0, 2).map(({ name }) => name).join(", ");
@@ -291,8 +334,7 @@ var __module = (() => {
       })
     };
   }
-  var keyOf = (host, container2) => `${host.id}/${nameOf(container2)}`;
-  var { catalog, refresh } = defineRuntimeModule({
+  var { catalog, refresh, invoke } = defineRuntimeModule({
     async catalog(ctx) {
       read = void 0;
       listed.clear();
@@ -327,7 +369,8 @@ var __module = (() => {
       const failed = results.find((result) => result.status === "rejected");
       if (failed && !found.size) throw failed.reason;
       const changed = wanted.some((host) => found.has(host.id) && listed.get(host.id) !== signature(host, found.get(host.id)));
-      if (changed || hostsListed !== idsOf(from.hosts)) await ctx.resources.reload();
+      const updating = [...started.values()].some(({ problem }) => !problem);
+      if (changed || updating || hostsListed !== idsOf(from.hosts)) await ctx.resources.reload();
       return keys.flatMap((key) => {
         const host = from.hosts.find(({ id }) => key === id || key.startsWith(`${id}/`));
         const data = host && found.get(host.id);
@@ -336,11 +379,28 @@ var __module = (() => {
           return [{ key, capability: container.name, value: container2 ? containerReport(container2, data) : null }];
         }
         return [
-          { key, capability: updates.name, value: data ? updatesReport(data) : null },
+          { key, capability: updates.name, value: data ? updatesReport(host, data) : null },
           { key, capability: stacks.name, value: data ? stacksReport(data) : null },
           { key, capability: overview.name, value: data ? overviewReport(host, data) : null }
         ];
       });
+    },
+    async invoke(ctx, { key, capability, action, args }) {
+      if (capability !== updates.name || action !== "update") return "declined";
+      const host = (await current(ctx)).hosts.find(({ id }) => id === key);
+      const container2 = host && (await all(ctx, `${baseOf(host)}/containers`)).find((container3) => nameOf(container3) === args.container);
+      if (!container2 || !waiting(container2)) return "declined";
+      const own = keyOf(host, container2);
+      if (started.has(own) && !started.get(own).problem) return "accepted";
+      const response = await send(ctx, `${baseOf(host)}/containers/${encodeURIComponent(container2.id)}/update?async=true`, "POST");
+      if (response.status === 401) throw unknownKey(ctx);
+      const problem = response.status === 403 ? "Turn on image-updates:apply" : response.ok ? void 0 : "Update failed";
+      if (problem) ctx.log("warn", response.status === 403 ? "Turn on image-updates:apply for this key to update containers." : `Arcane answered ${response.status} to an update.`);
+      const since = problem ? 0 : Date.parse((await response.json().catch(() => void 0))?.data?.startedAt ?? "") || 0;
+      started.set(own, { container: container2, since, at: ctx.now(), problem });
+      read = void 0;
+      await ctx.resources.reload();
+      return problem ? "declined" : "accepted";
     }
   });
   return __toCommonJS(module_exports);

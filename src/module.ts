@@ -13,6 +13,8 @@ type Container = {
 }
 type Stack = { name: string; status: string; runningCount: number; serviceCount: number }
 type Page<T> = { data: T[] | null; pagination?: { hasNextPage?: boolean } }
+/** One line of what Arcane updated, by the id the container had before. */
+type Done = { resourceId: string; status: string; startTime: string }
 type HostData = { containers: Container[]; stacks: Stack[]; names: Map<Container, string> }
 
 const pageSize = 100
@@ -26,12 +28,21 @@ const listed = new Map<string, string>()
 let hostsListed = ''
 let read: { at: number; hosts: Host[]; data: Map<string, Promise<HostData>> } | undefined
 
+/**
+ * Updates started from Haku, by the container's key, until Arcane is done with them. `since` is Arcane's own time.
+ * A failed one keeps its `problem` for a while.
+ */
+const started = new Map<string, { container: Container; since: number; at: number; problem?: string }>()
+const updateLimitMs = 30 * 60_000
+const problemMs = 10 * 60_000
+
 const server = (ctx: Context) => ctx.settings.address.includes('://') ? ctx.settings.address : `http://${ctx.settings.address}`
-const send = (ctx: Context, path: string) => ctx.fetch(new URL(`/api${path}`, server(ctx)), { headers: { 'X-API-Key': ctx.secret('apiKey') } })
+const send = (ctx: Context, path: string, method = 'GET') => ctx.fetch(new URL(`/api${path}`, server(ctx)), { method, headers: { 'X-API-Key': ctx.secret('apiKey') } })
+const unknownKey = (ctx: Context) => ctx.keyRejected('Arcane doesn’t know this key.')
 
 async function ask<T>(ctx: Context, path: string): Promise<Page<T>> {
   const response = await send(ctx, path)
-  if (response.status === 401) throw ctx.keyRejected('Arcane doesn’t know this key.')
+  if (response.status === 401) throw unknownKey(ctx)
   if (response.status === 403) {
     const permission = /permission denied: ([\w:.-]+)/.exec(await response.text())?.[1]
     throw ctx.keyRejected(permission ? `Turn on ${permission} for this key.` : 'This key may not read containers.')
@@ -72,14 +83,38 @@ function shortName({ names, labels }: Container) {
 }
 const nameOf = ({ names }: Container) => names[0]?.replace(/^\//, '') ?? ''
 
+const baseOf = (host: Host) => `/agents/${encodeURIComponent(host.id)}`
+/** An updated container gets a new id in Docker, so Haku knows it by its host and name. */
+const keyOf = (host: Host, container: Container) => `${host.id}/${nameOf(container)}`
+
+/** Forgets the updates that are done, and marks the ones that failed. */
+async function follow(ctx: Context, host: Host, containers: Container[]) {
+  const own = [...started].filter(([key]) => key.startsWith(`${host.id}/`))
+  if (!own.length) return
+  // Without an answer the containers still tell when an update is done.
+  const done = own.some(([, { problem }]) => !problem)
+    ? await ask<Done>(ctx, `${baseOf(host)}/updater/history?limit=50`).then(({ data }) => data ?? [], () => []) : []
+  for (const [key, update] of own) {
+    const now = containers.find(container => keyOf(host, container) === key)
+    const result = done.find(({ resourceId, startTime }) => resourceId === update.container.id && Date.parse(startTime) >= update.since)
+    if (now && (now.id !== update.container.id || !waiting(now))) started.delete(key)
+    else if (update.problem) { if (ctx.now() - update.at > problemMs) started.delete(key) }
+    else if (result?.status === 'failed') started.set(key, { ...update, at: ctx.now(), problem: 'Update failed' })
+    else if (result || ctx.now() - update.at > updateLimitMs) started.delete(key)
+    // Docker removes the old container before it adds the new one.
+    else if (!now) containers.push(update.container)
+  }
+}
+
 async function readHost(ctx: Context, host: Host): Promise<HostData> {
-  const base = `/agents/${encodeURIComponent(host.id)}`
+  const base = baseOf(host)
   const [containers, stacks] = await Promise.all([
     // Arcane adds CPU and memory only to a list sorted by them.
     all<Container>(ctx, `${base}/containers?sort=memoryUsage&order=desc`),
     all<Stack>(ctx, `${base}/projects`),
   ])
   const named = containers.filter(nameOf)
+  await follow(ctx, host, named)
   return { containers: named, stacks, names: new Map(named.map(container => [container, shortName(container).slice(0, 64)])) }
 }
 
@@ -129,11 +164,15 @@ const newVersion = ({ updateInfo }: Container) => {
   return to && to !== from ? to : null
 }
 
-function updatesReport({ containers, names }: HostData) {
+function updatesReport(host: Host, { containers, names }: HostData) {
   const found = containers.filter(waiting).map(container => {
     const from = version(container.updateInfo!.currentVersion)
     const to = newVersion(container)
-    return { name: names.get(container)!, stack: (container.labels?.['com.docker.compose.project'] ?? '').slice(0, 64), from: to ? from : '', to: to ?? 'New image', major: Boolean(to && isMajor(from, to)) }
+    const update = started.get(keyOf(host, container))
+    return {
+      id: nameOf(container), name: names.get(container)!, stack: (container.labels?.['com.docker.compose.project'] ?? '').slice(0, 64), from: to ? from : '', to: to ?? 'New image', major: Boolean(to && isMajor(from, to)),
+      updating: Boolean(update && !update.problem), problem: update?.problem ?? null,
+    }
   }).sort((a, b) => a.name.localeCompare(b.name))
   const checks = containers.map(({ updateInfo }) => Date.parse(updateInfo?.checkTime ?? '')).filter(at => at > 0)
   const first = found.slice(0, 2).map(({ name }) => name).join(', ')
@@ -185,10 +224,7 @@ function overviewReport(host: Host, data: HostData) {
   }
 }
 
-/** An updated container gets a new id in Docker, so Haku knows it by its host and name. */
-const keyOf = (host: Host, container: Container) => `${host.id}/${nameOf(container)}`
-
-export const { catalog, refresh } = defineRuntimeModule<Settings>({
+export const { catalog, refresh, invoke } = defineRuntimeModule<Settings>({
   async catalog(ctx) {
     read = undefined
     listed.clear()
@@ -219,7 +255,9 @@ export const { catalog, refresh } = defineRuntimeModule<Settings>({
     if (failed && !found.size) throw failed.reason
 
     const changed = wanted.some(host => found.has(host.id) && listed.get(host.id) !== signature(host, found.get(host.id)!))
-    if (changed || hostsListed !== idsOf(from.hosts)) await ctx.resources.reload()
+    // Listing again also reads again, after 10 seconds instead of 30, which shows the end of an update sooner.
+    const updating = [...started.values()].some(({ problem }) => !problem)
+    if (changed || updating || hostsListed !== idsOf(from.hosts)) await ctx.resources.reload()
 
     return keys.flatMap((key): RuntimeReport[] => {
       const host = from.hosts.find(({ id }) => key === id || key.startsWith(`${id}/`))
@@ -229,10 +267,30 @@ export const { catalog, refresh } = defineRuntimeModule<Settings>({
         return [{ key, capability: containerCapability.name, value: container ? containerReport(container, data!) : null }]
       }
       return [
-        { key, capability: updatesCapability.name, value: data ? updatesReport(data) : null },
+        { key, capability: updatesCapability.name, value: data ? updatesReport(host!, data) : null },
         { key, capability: stacksCapability.name, value: data ? stacksReport(data) : null },
         { key, capability: overviewCapability.name, value: data ? overviewReport(host!, data) : null },
       ]
     })
+  },
+  async invoke(ctx, { key, capability, action, args }) {
+    if (capability !== updatesCapability.name || action !== 'update') return 'declined'
+    const host = (await current(ctx)).hosts.find(({ id }) => id === key)
+    // The id changes with every update, so it is read now. This list isn't sorted, so Arcane doesn't have to measure anything.
+    const container = host && (await all<Container>(ctx, `${baseOf(host)}/containers`)).find(container => nameOf(container) === args.container)
+    if (!container || !waiting(container)) return 'declined'
+    const own = keyOf(host, container)
+    if (started.has(own) && !started.get(own)!.problem) return 'accepted'
+
+    const response = await send(ctx, `${baseOf(host)}/containers/${encodeURIComponent(container.id)}/update?async=true`, 'POST')
+    if (response.status === 401) throw unknownKey(ctx)
+    // Reading still works without this permission, so the connection goes on.
+    const problem = response.status === 403 ? 'Turn on image-updates:apply' : response.ok ? undefined : 'Update failed'
+    if (problem) ctx.log('warn', response.status === 403 ? 'Turn on image-updates:apply for this key to update containers.' : `Arcane answered ${response.status} to an update.`)
+    const since = problem ? 0 : Date.parse((await response.json<{ data?: { startedAt?: string } }>().catch(() => undefined))?.data?.startedAt ?? '') || 0
+    started.set(own, { container, since, at: ctx.now(), problem })
+    read = undefined
+    await ctx.resources.reload()
+    return problem ? 'declined' : 'accepted'
   },
 })

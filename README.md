@@ -4,23 +4,29 @@ A Haku extension that shows your Docker containers, stacks and available updates
 
 ![The widgets](docs/widgets-dark.png)
 
-- **Available updates** (2×1, 2×2, 4×2, 4×3, 4×4): how many containers have an update, and which. A new major version is amber. "New image" means the same tag has a newer image, without a version Arcane could name.
+- **Available updates** (2×1, 2×2, 4×2, 4×3, 4×4): how many containers have an update, and which. A new major version is amber. "New image" means the same tag has a newer image, without a version Arcane could name. Turn on **Allow updates** in the widget's settings for an Update button on each row (4×2 and up). It acts on a second tap, and the list then turns pages instead of scrolling.
 - **Container** (2×1, 2×2, 4×2): one container's status, CPU and memory, and its update if there is one.
 - **Stacks** (2×2, 4×2, 4×3, 4×4): every stack with how many of its services run. Stacks that aren't fully running, or have an unhealthy container, come first. Up to two of them (three in the larger sizes) stay on top while the rest scrolls.
 - **Docker overview** (4×2, and 4×3 to 6×8): containers running, stopped and unhealthy, and updates. The taller sizes add the containers using the most memory.
 
-Long lists scroll by themselves. The widgets only show; they can't start, stop or update anything yet.
+![Available updates with its buttons](docs/updates-dark.png)
+
+Other long lists scroll by themselves. The widgets can't start or stop anything yet.
 
 ## Set it up
 
 Needs Arcane 3 or later.
 
-1. In Arcane, open **API keys** (`/system/api-keys`) and add a key with only these permissions: `environments:list`, `containers:list`, `containers:read`, `projects:list` and `image-updates:list`.
+1. In Arcane, open **API keys** (`/system/api-keys`) and add a key with only these permissions: `environments:list`, `containers:list`, `containers:read`, `projects:list` and `image-updates:list`. To update containers from Haku, add `image-updates:apply`.
 2. In Studio, install the extension from `satorusaka/haku-arcane`, add the integration, and enter Arcane's address and the key.
 
-The extension connects only to that address, which is also the only place the key goes. It only reads. Never commit a key to this repository.
+The extension connects only to that address, which is also the only place the key goes. It only reads, and updates a container when someone taps Update. Never commit a key to this repository.
 
 Each Arcane environment is a device in Haku, with its containers as parts. A new or removed container shows up by itself. Haku reads Arcane every 30 seconds; how often Arcane looks for updates is set in Arcane.
+
+An update runs in Arcane, the same as its own Update button. The row shows it working until the new container runs, and "Update failed" for ten minutes if it doesn't; Arcane's activity says why.
+
+**From 1.1 to 1.2:** take Available updates off your displays and publish them before you update, then add it again. Its data changed, so Haku can't switch a placed one over.
 
 Containers hidden in Arcane are left out. A container pinned to an exact version may show no update, because Arcane doesn't look for one by default.
 

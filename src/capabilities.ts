@@ -14,14 +14,18 @@ export const pinned = { small: 2, large: 3 }
 
 const state = { type: 'string' as const, maxLength: 12, enum: ['running', 'unhealthy', 'partial', 'stopped'] }
 
-/** One host's containers with a newer image. */
+/** One host's containers with a newer image, and the action that updates one. */
 export const updates = defineCapability({
-  name: 'satorusaka.arcane.updates.v1',
+  name: 'satorusaka.arcane.updates.v2',
   report: object({
     count, checkedAt: maybe(32), names: words(160),
-    items: { type: 'array', maxItems: rows, items: object({ name: words(64), stack: words(64), from: words(32), to: words(32), major: flag }) },
+    items: { type: 'array', maxItems: rows, items: object({
+      // The container's whole name, which stays the same when an update gives it a new id.
+      id: words(255), name: words(64), stack: words(64), from: words(32), to: words(32), major: flag,
+      updating: flag, problem: maybe(48),
+    }) },
   }),
-  actions: {},
+  actions: { update: { args: object({ container: words(255) }) } },
 })
 
 export const container = defineCapability({

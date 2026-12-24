@@ -1,5 +1,5 @@
 {
-  "name": "satorusaka.arcane.updates.v1",
+  "name": "satorusaka.arcane.updates.v2",
   "report": {
     "type": "object",
     "required": [
@@ -27,13 +27,20 @@
         "items": {
           "type": "object",
           "required": [
+            "id",
             "name",
             "stack",
             "from",
             "to",
-            "major"
+            "major",
+            "updating",
+            "problem"
           ],
           "properties": {
+            "id": {
+              "type": "string",
+              "maxLength": 255
+            },
             "name": {
               "type": "string",
               "maxLength": 64
@@ -52,11 +59,34 @@
             },
             "major": {
               "type": "boolean"
+            },
+            "updating": {
+              "type": "boolean"
+            },
+            "problem": {
+              "type": "string",
+              "maxLength": 48,
+              "nullable": true
             }
           }
         }
       }
     }
   },
-  "actions": {}
+  "actions": {
+    "update": {
+      "args": {
+        "type": "object",
+        "required": [
+          "container"
+        ],
+        "properties": {
+          "container": {
+            "type": "string",
+            "maxLength": 255
+          }
+        }
+      }
+    }
+  }
 }
