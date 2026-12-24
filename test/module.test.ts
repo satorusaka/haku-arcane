@@ -42,7 +42,7 @@ const start = (arcane: Arcane = {}) => startModule({
 })
 const rejects = (work: Promise<unknown>, pattern: RegExp) => assert.rejects(work, error => error instanceof ModuleError && pattern.test(error.message))
 const value = (reports: { key: string; capability: string; value: unknown }[], key: string, capability: string) =>
-  reports.find(report => report.key === key && report.capability === `satorusaka.arcane.${capability}.v1`)!.value as any
+  reports.find(report => report.key === key && report.capability === `satorusaka.arcane.${capability}.${capability === 'updates' ? 'v2' : 'v1'}`)!.value as any
 
 test('lists the host with its containers as parts, and sends the key only to Arcane', async () => {
   await using module = await start()
@@ -60,9 +60,9 @@ test('reports updates with their versions, major ones marked and blocked ones le
   const report = value(await module.refresh(['0']), '0', 'updates')
   assert.deepEqual([report.count, report.names, report.checkedAt], [3, 'auth-postgres, docs-app and 1 more', '2026-12-24T03:40:00.500Z'])
   assert.deepEqual(report.items, [
-    { name: 'auth-postgres', stack: 'auth', from: '16.11-alpine', to: '17.7-alpine', major: true },
-    { name: 'docs-app', stack: 'docs', from: '', to: 'New image', major: false },
-    { name: 'immich', stack: 'immich', from: '3.2.0', to: '3.3.1', major: false },
+    { id: 'auth-postgres-1', name: 'auth-postgres', stack: 'auth', from: '16.11-alpine', to: '17.7-alpine', major: true, updating: false, problem: null },
+    { id: 'docs-app-1', name: 'docs-app', stack: 'docs', from: '', to: 'New image', major: false, updating: false, problem: null },
+    { id: 'immich-immich-1', name: 'immich', stack: 'immich', from: '3.2.0', to: '3.3.1', major: false, updating: false, problem: null },
   ])
 })
 
@@ -168,4 +168,73 @@ test('says what is wrong with a key, an address or an old Arcane', async () => {
   await failing(() => new Response('<html>', { status: 200 }), /no Arcane at this address/)
   await failing(() => new Response('', { status: 301, headers: { location: 'https://arcane.lan/api/agents' } }), /Use https:\/\/arcane\.lan instead/)
   await failing(() => new Response('', { status: 500 }), /answered 500/)
+})
+
+/** An Arcane that takes updates. `answer` is what it says to one, and `history` what it has done. */
+async function updating(answer = () => Response.json({ success: true, data: { startedAt: '2026-12-24T04:00:01Z' } }, { status: 202 })) {
+  const arcane = { containers: { 0: containers as { id: string }[] }, history: [] as object[] }
+  const module = await start({ ...arcane, answer: ({ url, method }) =>
+    method === 'POST' ? answer() : url.pathname.endsWith('/updater/history') ? Response.json({ data: arcane.history }) : undefined })
+  await module.catalog()
+  const tap = (container: string) => module.invoke({ key: '0', capability: 'satorusaka.arcane.updates.v2', action: 'update', args: { container } })
+  /** The row after Haku lists and reads again. */
+  const row = async (id = 'immich-immich-1') => {
+    await module.catalog()
+    return value(await module.refresh(['0']), '0', 'updates').items.find((item: any) => item.id === id)
+  }
+  const replace = (items: { id: string }[]) => { arcane.containers[0] = items }
+  return { module, arcane, tap, row, replace, [Symbol.asyncDispose]: () => module[Symbol.asyncDispose]() }
+}
+const posts = (requests: ModuleRequest[]) => requests.filter(({ method }) => method === 'POST').map(({ url }) => url.pathname + url.search)
+const immich = containers[0]!
+
+test('updates a container, and says so until it has its new id', async () => {
+  await using update = await updating()
+  assert.equal(await update.tap('immich-immich-1'), 'accepted')
+  assert.deepEqual(posts(update.module.requests), ['/api/agents/0/containers/id-immich-immich-1/update?async=true'])
+  assert.equal(update.module.reloads, 1, 'the new state shows at once')
+  assert.equal((await update.row()).updating, true)
+  assert.equal(update.module.reloads, 2, 'and is read again soon')
+
+  assert.equal(await update.tap('immich-immich-1'), 'accepted')
+  assert.equal(posts(update.module.requests).length, 1, 'a second tap starts nothing')
+
+  update.replace(containers.slice(1))
+  assert.equal((await update.row()).updating, true, 'the row stays while Docker replaces the container')
+  assert.ok(update.module.resources.some(({ key }) => key === '0/immich-immich-1'), 'and so does the container')
+
+  update.replace([{ ...immich, id: 'new', updateInfo: { ...immich.updateInfo, hasUpdate: false } } as never, ...containers.slice(1)])
+  assert.equal(await update.row(), undefined)
+  const { reloads } = update.module
+  await update.row()
+  assert.equal(update.module.reloads, reloads, 'then Haku reads at its usual pace')
+})
+
+test('says an update failed for ten minutes, and lets it be tried again', async () => {
+  await using update = await updating()
+  update.arcane.history = [{ resourceId: 'id-immich-immich-1', status: 'failed', startTime: '2026-12-23T04:00:00Z' }]
+  await update.tap('immich-immich-1')
+  assert.equal((await update.row()).updating, true, 'an older failure says nothing about this one')
+  update.arcane.history.unshift({ resourceId: 'id-immich-immich-1', status: 'failed', startTime: '2026-12-24T04:00:02.5Z' })
+  const failed = await update.row()
+  assert.deepEqual([failed.updating, failed.problem], [false, 'Update failed'])
+  assert.equal((await update.row('docs-app-1')).problem, null)
+  await update.tap('immich-immich-1')
+  assert.equal(posts(update.module.requests).length, 2)
+  await update.row()
+  update.module.advance(11 * 60_000)
+  assert.equal((await update.row()).problem, null)
+})
+
+test('names the permission a key is missing, and goes on reading', async () => {
+  await using update = await updating(() => Response.json({ detail: 'permission denied: image-updates:apply' }, { status: 403 }))
+  assert.equal(await update.tap('immich-immich-1'), 'declined')
+  const row = await update.row()
+  assert.deepEqual([row.updating, row.problem], [false, 'Turn on image-updates:apply'])
+})
+
+test('updates only a container that has one waiting', async () => {
+  await using update = await updating()
+  for (const name of ['solo', 'docs-worker-2', 'gone']) assert.equal(await update.tap(name), 'declined')
+  assert.deepEqual(posts(update.module.requests), [])
 })

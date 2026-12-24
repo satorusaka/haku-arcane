@@ -12,7 +12,7 @@ export default defineExtension({
   icon: 'deployed_code',
   iconFile: 'icon.png',
   repository: 'satorusaka/haku-arcane',
-  version: '1.1.1',
+  version: '1.2.0',
   haku: '0.2.0',
   widgets: [updatesWidget, containerWidget, stacksWidget, overviewWidget],
   capabilities: [updates, container, stacks, overview],
@@ -24,7 +24,8 @@ export default defineExtension({
   runtime: {
     module: 'src/module.ts',
     refreshSeconds: 30,
-    local: [{ setting: 'address', protocols: ['http', 'https'], purpose: 'Reads your containers from Arcane' }],
+    actions: true,
+    local: [{ setting: 'address', protocols: ['http', 'https'], purpose: 'Reads your containers from Arcane, and updates one when you tap Update' }],
     sendTo: { apiKey: ['local:address'] },
   },
 })
