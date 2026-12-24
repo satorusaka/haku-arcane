@@ -7,9 +7,14 @@
   "repository": "satorusaka/haku-arcane",
   "version": "1.1.0",
   "compatibility": {
-    "serverMajor": 1
+    "serverMajor": 1,
+    "haku": "0.2.0"
   },
-  "sdk": "0.2.0",
+  "sdk": "0.2.2",
+  "iconFile": {
+    "path": "release/icon.png",
+    "sha256": "1cd1fcc6acf0583044f6fa83bc01f17d07b7d42f8cc82862045f8d067186948e"
+  },
   "widgets": [
     {
       "path": "release/satorusaka.arcane.container.widget.json",

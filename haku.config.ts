@@ -10,8 +10,10 @@ export default defineExtension({
   title: 'Arcane',
   description: 'Your Docker containers, stacks and available updates, from your own Arcane.',
   icon: 'deployed_code',
+  iconFile: 'icon.png',
   repository: 'satorusaka/haku-arcane',
   version: '1.1.0',
+  haku: '0.2.0',
   widgets: [updatesWidget, containerWidget, stacksWidget, overviewWidget],
   capabilities: [updates, container, stacks, overview],
   settings: [
