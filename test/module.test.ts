@@ -89,6 +89,20 @@ test('reports stacks that need a look first, and pins them', async () => {
     [['docs', 'unhealthy', 1, true], ['games', 'stopped', 0, true], ['auth', 'running', 1, false], ['immich', 'running', 1, false]])
 })
 
+test('pins no stack when the ones that need a look would fill the tile', async () => {
+  const pins = async (stopped: number) => {
+    const all = Array.from({ length: 8 }, (_, index) => stack(`stack-${index}`, index < stopped ? 0 : 1, 1))
+    await using module = await start({ answer: ({ url }) => url.pathname.endsWith('/projects') ? Response.json({ data: all }) : undefined })
+    await module.catalog()
+    const { items } = value(await module.refresh(['0']), '0', 'stacks')
+    assert.ok(items.slice(0, stopped).every(({ state }: any) => state === 'stopped'), 'still first')
+    return [items.filter(({ pinSmall }: any) => pinSmall).length, items.filter(({ pinLarge }: any) => pinLarge).length]
+  }
+  assert.deepEqual(await pins(2), [2, 2])
+  assert.deepEqual(await pins(3), [0, 3])
+  assert.deepEqual(await pins(4), [0, 0])
+})
+
 test('sums the host up, with the containers using the most memory first', async () => {
   await using module = await start()
   await module.catalog()

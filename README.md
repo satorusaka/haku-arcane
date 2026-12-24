@@ -6,8 +6,8 @@ A Haku extension that shows your Docker containers, stacks and available updates
 
 - **Available updates** (2×1, 2×2, 4×2, 4×3, 4×4): how many containers have an update, and which. A new major version is amber. "New image" means the same tag has a newer image, without a version Arcane could name.
 - **Container** (2×1, 2×2, 4×2): one container's status, CPU and memory, and its update if there is one.
-- **Stacks** (2×2, 4×2, 4×3, 4×4): every stack with how many of its services run. Stacks that aren't fully running, or have an unhealthy container, stay on top.
-- **Docker overview** (4×2, 4×4): containers running, stopped and unhealthy, and updates. The 4×4 adds the containers using the most memory.
+- **Stacks** (2×2, 4×2, 4×3, 4×4): every stack with how many of its services run. Stacks that aren't fully running, or have an unhealthy container, come first. Up to two of them (three in the larger sizes) stay on top while the rest scrolls.
+- **Docker overview** (4×2, and 4×3 to 6×8): containers running, stopped and unhealthy, and updates. The taller sizes add the containers using the most memory.
 
 Long lists scroll by themselves. The widgets only show; they can't start, stop or update anything yet.
 

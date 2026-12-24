@@ -162,9 +162,10 @@ function stacksReport({ stacks, containers }: HostData) {
       : !stack.runningCount ? 'stopped' : stack.runningCount < stack.serviceCount ? 'partial' : 'running'
     return { name: stack.name.slice(0, 64), running: stack.runningCount, total: stack.serviceCount, state, updates: own.filter(waiting).length }
   }).sort((a, b) => place[a.state] - place[b.state] || a.name.localeCompare(b.name))
+  const trouble = items.filter(({ state }) => state !== 'running').length
   return {
-    total: items.length, trouble: items.filter(({ state }) => state !== 'running').length,
-    items: items.slice(0, rows).map((item, index) => ({ ...item, pinSmall: item.state !== 'running' && index < pinned.small, pinLarge: item.state !== 'running' && index < pinned.large })),
+    total: items.length, trouble,
+    items: items.slice(0, rows).map(item => ({ ...item, pinSmall: item.state !== 'running' && trouble <= pinned.small, pinLarge: item.state !== 'running' && trouble <= pinned.large })),
   }
 }
 
