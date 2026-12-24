@@ -11,10 +11,14 @@ const counts = stack({ axis: 'horizontal', align: 'start', gap: 8 }, count('Runn
 const head = heading('deployed_code', 'Docker', quiet(f('host'), 12, 'tertiary'))
 const small = { unitStyle: 'compact' as const, fallback: '—', typography: size(12), unitTypography: size(11) }
 
-const base = widget('satorusaka.arcane.overview', '1.0.0', 'Docker overview', [docker], {
+/** The counts over the containers using the most memory, with bars this wide. */
+const tall = (across: number) => column(10, head, counts, scrolling(f('busiest'), { air: 4, empty: 'Nothing running', row: item => line(9, ...dot(item.state!), wide(name(item.name!)), bar(item.share!, across),
+  cell(54, value(item.memory!, { unit: item.memoryUnit!, ...small })), cell(38, value(item.cpu!, { unit: '%', digits: 0, level: 'secondary', ...small }))) }))
+
+const base = widget('satorusaka.arcane.overview', '1.1.0', 'Docker overview', [docker], {
   '4x2': stack({ axis: 'vertical', align: 'stretch', justify: 'between', gap: 8, fill: true }, head, counts),
-  '4x4': column(10, head, counts, scrolling(f('busiest'), { air: 4, empty: 'Nothing running', row: item => line(9, ...dot(item.state!), wide(name(item.name!)), bar(item.share!, 64),
-    cell(54, value(item.memory!, { unit: item.memoryUnit!, ...small })), cell(38, value(item.cpu!, { unit: '%', digits: 0, level: 'secondary', ...small }))) })),
+  '4x3..4x8': tall(64),
+  '5x3..6x8': tall(110),
 }, {}, palette)
 
 const item = (name: string, cpu: number, memory: number, memoryUnit: string, share: number, state = 'running') => ({ name, cpu, memory, memoryUnit, share, state })

@@ -9,8 +9,8 @@ const object = <P extends Record<string, unknown>>(properties: P) => ({ type: 'o
 
 /** The most rows a widget's list takes. */
 export const rows = 32
-/** How many stacks may stay on top of the scrolling list: in a small tile, and in a large one. */
-export const pinned = { small: 2, large: 5 }
+/** The most stacks that stay on top of the scrolling list, in a small tile and in a large one. With more, none do. */
+export const pinned = { small: 2, large: 3 }
 
 const state = { type: 'string' as const, maxLength: 12, enum: ['running', 'unhealthy', 'partial', 'stopped'] }
 

@@ -85,7 +85,7 @@ var __module = (() => {
   var maybe = (maxLength) => ({ type: "string", maxLength, nullable: true });
   var object = (properties) => ({ type: "object", required: Object.keys(properties), properties });
   var rows = 32;
-  var pinned = { small: 2, large: 5 };
+  var pinned = { small: 2, large: 3 };
   var state = { type: "string", maxLength: 12, enum: ["running", "unhealthy", "partial", "stopped"] };
   var updates = defineCapability({
     name: "satorusaka.arcane.updates.v1",
@@ -267,10 +267,11 @@ var __module = (() => {
       const state2 = own.some((container2) => stateOf(container2).state === "unhealthy") ? "unhealthy" : !stack.runningCount ? "stopped" : stack.runningCount < stack.serviceCount ? "partial" : "running";
       return { name: stack.name.slice(0, 64), running: stack.runningCount, total: stack.serviceCount, state: state2, updates: own.filter(waiting).length };
     }).sort((a, b) => place[a.state] - place[b.state] || a.name.localeCompare(b.name));
+    const trouble = items.filter(({ state: state2 }) => state2 !== "running").length;
     return {
       total: items.length,
-      trouble: items.filter(({ state: state2 }) => state2 !== "running").length,
-      items: items.slice(0, rows).map((item, index) => ({ ...item, pinSmall: item.state !== "running" && index < pinned.small, pinLarge: item.state !== "running" && index < pinned.large }))
+      trouble,
+      items: items.slice(0, rows).map((item) => ({ ...item, pinSmall: item.state !== "running" && trouble <= pinned.small, pinLarge: item.state !== "running" && trouble <= pinned.large }))
     };
   }
   function overviewReport(host, data) {
