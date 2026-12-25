@@ -9,6 +9,8 @@ const object = <P extends Record<string, unknown>>(properties: P) => ({ type: 'o
 
 /** The most rows a widget's list takes. */
 export const rows = 32
+/** The most servers one widget takes. */
+export const servers = 8
 /** The most stacks that stay on top of the scrolling list, in a small tile and in a large one. With more, none do. */
 export const pinned = { small: 2, large: 3 }
 
@@ -41,7 +43,11 @@ export const stacks = defineCapability({
   name: 'satorusaka.arcane.stacks.v1',
   report: object({
     total: count, trouble: count,
-    items: { type: 'array', maxItems: rows, items: object({ name: words(64), running: count, total: count, state, updates: count, pinSmall: flag, pinLarge: flag }) },
+    items: { type: 'array', maxItems: rows, items: object({
+      name: words(64), running: count, total: count, state, updates: count,
+      // Its place in the list, which several servers share: what needs a look comes first.
+      place: count,
+    }) },
   }),
   actions: {},
 })
@@ -50,8 +56,9 @@ export const overview = defineCapability({
   name: 'satorusaka.arcane.overview.v1',
   report: object({
     host: words(64), running: count, stopped: count, unhealthy: count, updates: count,
-    // The containers using the most memory. Each bar is measured against the first.
-    busiest: { type: 'array', maxItems: rows, items: object({ name: words(64), state, cpu: reading, memory: count, memoryUnit: words(4), share: count }) },
+    // The containers using the most memory, and what the first uses, which every bar is measured against.
+    most: count,
+    busiest: { type: 'array', maxItems: rows, items: object({ name: words(64), state, cpu: reading, memory: count, memoryUnit: words(4), bytes: count }) },
   }),
   actions: {},
 })
