@@ -86,7 +86,6 @@ var __module = (() => {
   var maybe = (maxLength) => ({ type: "string", maxLength, nullable: true });
   var object = (properties) => ({ type: "object", required: Object.keys(properties), properties });
   var rows = 32;
-  var pinned = { small: 2, large: 3 };
   var state = { type: "string", maxLength: 12, enum: ["running", "unhealthy", "partial", "stopped"] };
   var updates = defineCapability({
     name: "satorusaka.arcane.updates.v2",
@@ -129,7 +128,15 @@ var __module = (() => {
     report: object({
       total: count,
       trouble: count,
-      items: { type: "array", maxItems: rows, items: object({ name: words(64), running: count, total: count, state, updates: count, pinSmall: flag, pinLarge: flag }) }
+      items: { type: "array", maxItems: rows, items: object({
+        name: words(64),
+        running: count,
+        total: count,
+        state,
+        updates: count,
+        // Its place in the list, which several servers share: what needs a look comes first.
+        place: count
+      }) }
     }),
     actions: {}
   });
@@ -141,8 +148,9 @@ var __module = (() => {
       stopped: count,
       unhealthy: count,
       updates: count,
-      // The containers using the most memory. Each bar is measured against the first.
-      busiest: { type: "array", maxItems: rows, items: object({ name: words(64), state, cpu: reading, memory: count, memoryUnit: words(4), share: count }) }
+      // The containers using the most memory, and what the first uses, which every bar is measured against.
+      most: count,
+      busiest: { type: "array", maxItems: rows, items: object({ name: words(64), state, cpu: reading, memory: count, memoryUnit: words(4), bytes: count }) }
     }),
     actions: {}
   });
@@ -308,29 +316,24 @@ var __module = (() => {
     const items = stacks2.map((stack) => {
       const own = containers.filter(({ labels }) => labels?.["com.docker.compose.project"] === stack.name);
       const state2 = own.some((container2) => stateOf(container2).state === "unhealthy") ? "unhealthy" : !stack.runningCount ? "stopped" : stack.runningCount < stack.serviceCount ? "partial" : "running";
-      return { name: stack.name.slice(0, 64), running: stack.runningCount, total: stack.serviceCount, state: state2, updates: own.filter(waiting).length };
-    }).sort((a, b) => place[a.state] - place[b.state] || a.name.localeCompare(b.name));
-    const trouble = items.filter(({ state: state2 }) => state2 !== "running").length;
-    return {
-      total: items.length,
-      trouble,
-      items: items.slice(0, rows).map((item) => ({ ...item, pinSmall: item.state !== "running" && trouble <= pinned.small, pinLarge: item.state !== "running" && trouble <= pinned.large }))
-    };
+      return { name: stack.name.slice(0, 64), running: stack.runningCount, total: stack.serviceCount, state: state2, updates: own.filter(waiting).length, place: place[state2] };
+    }).sort((a, b) => a.place - b.place || a.name.localeCompare(b.name));
+    return { total: items.length, trouble: items.filter(({ state: state2 }) => state2 !== "running").length, items: items.slice(0, rows) };
   }
   function overviewReport(host, data) {
     const states = data.containers.map(stateOf);
     const running = data.containers.filter((container2) => container2.resourceSample && stateOf(container2).running).sort((a, b) => b.resourceSample.memoryUsageBytes - a.resourceSample.memoryUsageBytes).slice(0, rows);
-    const most = running[0]?.resourceSample.memoryUsageBytes || 1;
     return {
       host: host.name.slice(0, 64),
       running: states.filter(({ running: running2 }) => running2).length,
       stopped: states.filter(({ state: state2 }) => state2 === "stopped").length,
       unhealthy: states.filter(({ state: state2 }) => state2 === "unhealthy").length,
       updates: data.containers.filter(waiting).length,
+      most: running[0]?.resourceSample.memoryUsageBytes || 1,
       busiest: running.map((container2) => {
         const sample = container2.resourceSample;
         const [memory, memoryUnit] = size(sample.memoryUsageBytes);
-        return { name: data.names.get(container2), state: stateOf(container2).state, cpu: sample.cpuPercent ?? null, memory, memoryUnit, share: sample.memoryUsageBytes / most * 100 };
+        return { name: data.names.get(container2), state: stateOf(container2).state, cpu: sample.cpuPercent ?? null, memory, memoryUnit, bytes: sample.memoryUsageBytes };
       })
     };
   }

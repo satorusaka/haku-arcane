@@ -80,27 +80,13 @@ test('reports a container, running, unhealthy and stopped', async () => {
   assert.equal(value(reports, '0/gone', 'container'), null)
 })
 
-test('reports stacks that need a look first, and pins them', async () => {
+test('reports stacks that need a look first', async () => {
   await using module = await start()
   await module.catalog()
   const report = value(await module.refresh(['0']), '0', 'stacks')
   assert.deepEqual([report.total, report.trouble], [4, 2])
-  assert.deepEqual(report.items.map(({ name, state, updates, pinSmall }: any) => [name, state, updates, pinSmall]),
-    [['docs', 'unhealthy', 1, true], ['games', 'stopped', 0, true], ['auth', 'running', 1, false], ['immich', 'running', 1, false]])
-})
-
-test('pins no stack when the ones that need a look would fill the tile', async () => {
-  const pins = async (stopped: number) => {
-    const all = Array.from({ length: 8 }, (_, index) => stack(`stack-${index}`, index < stopped ? 0 : 1, 1))
-    await using module = await start({ answer: ({ url }) => url.pathname.endsWith('/projects') ? Response.json({ data: all }) : undefined })
-    await module.catalog()
-    const { items } = value(await module.refresh(['0']), '0', 'stacks')
-    assert.ok(items.slice(0, stopped).every(({ state }: any) => state === 'stopped'), 'still first')
-    return [items.filter(({ pinSmall }: any) => pinSmall).length, items.filter(({ pinLarge }: any) => pinLarge).length]
-  }
-  assert.deepEqual(await pins(2), [2, 2])
-  assert.deepEqual(await pins(3), [0, 3])
-  assert.deepEqual(await pins(4), [0, 0])
+  assert.deepEqual(report.items.map(({ name, state, updates, place }: any) => [name, state, updates, place]),
+    [['docs', 'unhealthy', 1, 0], ['games', 'stopped', 0, 2], ['auth', 'running', 1, 3], ['immich', 'running', 1, 3]])
 })
 
 test('sums the host up, with the containers using the most memory first', async () => {
@@ -109,7 +95,7 @@ test('sums the host up, with the containers using the most memory first', async 
   const report = value(await module.refresh(['0']), '0', 'overview')
   assert.deepEqual([report.host, report.running, report.stopped, report.unhealthy, report.updates], ['homelab', 4, 1, 1, 3])
   assert.deepEqual(report.busiest.map(({ name }: any) => name), ['immich', 'docs-app', 'auth-postgres', 'solo'])
-  assert.equal(report.busiest[0].share, 100)
+  assert.equal(report.busiest[0].bytes, report.most)
 })
 
 test('knows a container after an update gives it a new id, and lists again when one comes or goes', async () => {
@@ -231,6 +217,16 @@ test('names the permission a key is missing, and goes on reading', async () => {
   assert.equal(await update.tap('immich-immich-1'), 'declined')
   const row = await update.row()
   assert.deepEqual([row.updating, row.problem], [false, 'Turn on image-updates:apply'])
+})
+
+test('updates the container on the server it was tapped for, not its namesake', async () => {
+  await using module = await start({ hosts: [host('0', 'homelab'), host('abc', 'nas')],
+    answer: ({ method, url }) => method === 'POST' ? Response.json({ data: { startedAt: now } }, { status: 202 }) : undefined })
+  await module.catalog()
+  assert.equal(await module.invoke({ key: 'abc', capability: 'satorusaka.arcane.updates.v2', action: 'update', args: { container: 'immich-immich-1' } }), 'accepted')
+  assert.deepEqual(module.requests.filter(({ method }) => method === 'POST').map(({ url }) => url.pathname), ['/api/agents/abc/containers/id-immich-immich-1/update'])
+  const reports = await module.refresh(['0', 'abc'])
+  assert.deepEqual(['0', 'abc'].map(key => value(reports, key, 'updates').items.find(({ name }: any) => name === 'immich').updating), [false, true])
 })
 
 test('updates only a container that has one waiting', async () => {

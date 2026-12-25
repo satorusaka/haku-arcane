@@ -5,12 +5,12 @@
   "description": "Your Docker containers, stacks and available updates, from your own Arcane.",
   "icon": "deployed_code",
   "repository": "satorusaka/haku-arcane",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "compatibility": {
     "serverMajor": 1,
     "haku": "0.2.0"
   },
-  "sdk": "0.2.2",
+  "sdk": "0.4.0",
   "iconFile": {
     "path": "release/icon.png",
     "sha256": "1cd1fcc6acf0583044f6fa83bc01f17d07b7d42f8cc82862045f8d067186948e"
@@ -22,15 +22,15 @@
     },
     {
       "path": "release/satorusaka.arcane.overview.widget.json",
-      "sha256": "61be52dc0c05c6ecd3d62c3ed1704fb635ffb9af4d2872eb95677687f2119f42"
+      "sha256": "ded46b9fabaca2b973791da300b6b3b61787e63459db5c5b7ad5d82a20986c89"
     },
     {
       "path": "release/satorusaka.arcane.stacks.widget.json",
-      "sha256": "f6ff10c39868779bf5aad1eff9c7324e910708fdf131205ba85ee4ae014bfbcc"
+      "sha256": "0011e2d0d61c8bdaf315fd1fcf7ef68ee5d382ff44c2165ad3775a3bd8385263"
     },
     {
       "path": "release/satorusaka.arcane.updates.widget.json",
-      "sha256": "0d0676a01d0c1d1068fde57c19d3fda4d8cdabdaf3be0cefbe9d6137b8c0d9e7"
+      "sha256": "0161cdc7770585ce6fad9dcf9dd88b8b161872e2fa34779650b1747c67601a20"
     }
   ],
   "capabilities": [
@@ -40,11 +40,11 @@
     },
     {
       "path": "release/satorusaka.arcane.overview.v1.capability.json",
-      "sha256": "b2744ac7d68ebf9e9146a9d26f00eb413fafdb43bf755dfe349f486d19045be3"
+      "sha256": "410292887172600cd9718df5ba1a413be0a1cf48686fce4d215546af94d452b3"
     },
     {
       "path": "release/satorusaka.arcane.stacks.v1.capability.json",
-      "sha256": "ff8556fd514941dd254e4844c284046ec0f1acecfe3361b7e2986b3ccf24e89f"
+      "sha256": "d097e31bc58de528b3536b53f0eb185cd2d42787093e6a40f2d48cfe789662e4"
     },
     {
       "path": "release/satorusaka.arcane.updates.v2.capability.json",
@@ -75,7 +75,7 @@
   "runtime": {
     "module": {
       "path": "release/runtime.js",
-      "sha256": "ebca71305be5f467e6343859e023ba49ed2db06c43c160e980966dfe4038d44b"
+      "sha256": "2f84ab96e6474ebb86139e11108defc85582d1fd95661275fc2902597dab59ed"
     },
     "refreshSeconds": 30,
     "actions": true,

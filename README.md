@@ -9,6 +9,8 @@ A Haku extension that shows your Docker containers, stacks and available updates
 - **Stacks** (2×2, 4×2, 4×3, 4×4): every stack with how many of its services run. Stacks that aren't fully running, or have an unhealthy container, come first. Up to two of them (three in the larger sizes) stay on top while the rest scrolls.
 - **Docker overview** (4×2, and 4×3 to 6×8): containers running, stopped and unhealthy, and updates. The taller sizes add the containers using the most memory.
 
+Available updates, Stacks and Docker overview can each show up to eight servers as one: totals for all of them, and one list with the server's name on each row. A server that doesn't answer counts as offline.
+
 ![Available updates with its buttons](docs/updates-dark.png)
 
 Other long lists scroll by themselves. The widgets can't start or stop anything yet.
@@ -25,8 +27,6 @@ The extension connects only to that address, which is also the only place the ke
 Each Arcane environment is a device in Haku, with its containers as parts. A new or removed container shows up by itself. Haku reads Arcane every 30 seconds; how often Arcane looks for updates is set in Arcane.
 
 An update runs in Arcane, the same as its own Update button. The row shows it working until the new container runs, and "Update failed" for ten minutes if it doesn't; Arcane's activity says why.
-
-**From 1.1 to 1.2:** take Available updates off your displays and publish them before you update, then add it again. Its data changed, so Haku can't switch a placed one over.
 
 Containers hidden in Arcane are left out. A container pinned to an exact version may show no update, because Arcane doesn't look for one by default.
 

@@ -1,6 +1,6 @@
 import { defineRuntimeModule } from 'haku-sdk/runtime'
 import type { RuntimeContext, RuntimeReport, RuntimeResource } from 'haku-sdk/runtime'
-import { container as containerCapability, overview as overviewCapability, pinned, rows, stacks as stacksCapability, updates as updatesCapability } from './capabilities.ts'
+import { container as containerCapability, overview as overviewCapability, rows, stacks as stacksCapability, updates as updatesCapability } from './capabilities.ts'
 
 type Settings = { address: string }
 type Context = RuntimeContext<Settings>
@@ -199,27 +199,23 @@ function stacksReport({ stacks, containers }: HostData) {
     const own = containers.filter(({ labels }) => labels?.['com.docker.compose.project'] === stack.name)
     const state: State = own.some(container => stateOf(container).state === 'unhealthy') ? 'unhealthy'
       : !stack.runningCount ? 'stopped' : stack.runningCount < stack.serviceCount ? 'partial' : 'running'
-    return { name: stack.name.slice(0, 64), running: stack.runningCount, total: stack.serviceCount, state, updates: own.filter(waiting).length }
-  }).sort((a, b) => place[a.state] - place[b.state] || a.name.localeCompare(b.name))
-  const trouble = items.filter(({ state }) => state !== 'running').length
-  return {
-    total: items.length, trouble,
-    items: items.slice(0, rows).map(item => ({ ...item, pinSmall: item.state !== 'running' && trouble <= pinned.small, pinLarge: item.state !== 'running' && trouble <= pinned.large })),
-  }
+    return { name: stack.name.slice(0, 64), running: stack.runningCount, total: stack.serviceCount, state, updates: own.filter(waiting).length, place: place[state] }
+  }).sort((a, b) => a.place - b.place || a.name.localeCompare(b.name))
+  return { total: items.length, trouble: items.filter(({ state }) => state !== 'running').length, items: items.slice(0, rows) }
 }
 
 function overviewReport(host: Host, data: HostData) {
   const states = data.containers.map(stateOf)
   const running = data.containers.filter(container => container.resourceSample && stateOf(container).running)
     .sort((a, b) => b.resourceSample!.memoryUsageBytes - a.resourceSample!.memoryUsageBytes).slice(0, rows)
-  const most = running[0]?.resourceSample!.memoryUsageBytes || 1
   return {
     host: host.name.slice(0, 64), running: states.filter(({ running }) => running).length, stopped: states.filter(({ state }) => state === 'stopped').length,
     unhealthy: states.filter(({ state }) => state === 'unhealthy').length, updates: data.containers.filter(waiting).length,
+    most: running[0]?.resourceSample!.memoryUsageBytes || 1,
     busiest: running.map(container => {
       const sample = container.resourceSample!
       const [memory, memoryUnit] = size(sample.memoryUsageBytes)
-      return { name: data.names.get(container)!, state: stateOf(container).state, cpu: sample.cpuPercent ?? null, memory, memoryUnit, share: sample.memoryUsageBytes / most * 100 }
+      return { name: data.names.get(container)!, state: stateOf(container).state, cpu: sample.cpuPercent ?? null, memory, memoryUnit, bytes: sample.memoryUsageBytes }
     }),
   }
 }

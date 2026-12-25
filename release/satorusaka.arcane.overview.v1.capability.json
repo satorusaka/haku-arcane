@@ -8,6 +8,7 @@
       "stopped",
       "unhealthy",
       "updates",
+      "most",
       "busiest"
     ],
     "properties": {
@@ -27,6 +28,9 @@
       "updates": {
         "type": "number"
       },
+      "most": {
+        "type": "number"
+      },
       "busiest": {
         "type": "array",
         "maxItems": 32,
@@ -38,7 +42,7 @@
             "cpu",
             "memory",
             "memoryUnit",
-            "share"
+            "bytes"
           ],
           "properties": {
             "name": {
@@ -66,7 +70,7 @@
               "type": "string",
               "maxLength": 4
             },
-            "share": {
+            "bytes": {
               "type": "number"
             }
           }
