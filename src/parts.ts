@@ -39,7 +39,7 @@ export const bar = (share: WidgetRef, width: number | 'fill' = 'fill', most: Wid
 /** The green mark of a waiting update, with its number or version. */
 export const update = (words: WidgetNode) => row(3, paint(icon('arrow_circle_up', 'Update available', 14), 'good'), words)
 /** How long ago Arcane last looked for updates. */
-export const checked = (at: WidgetRef) => when(row(3, quiet('Checked', 11, 'tertiary'), value(at, { format: 'elapsed', level: 'tertiary', typography: size(11) }), quiet('ago', 11, 'tertiary')), { field: at, present: true })
+export const checked = (at: WidgetRef) => when(row(3, quiet('Checked', 11, 'tertiary'), value(at, { format: 'duration', direction: 'since', style: 'largest', level: 'tertiary', typography: size(11) }), quiet('ago', 11, 'tertiary')), { field: at, present: true })
 
 type Picked = { picked: WidgetRef; missing: WidgetRef }
 /** What a widget says only when it shows several servers, and only when it shows one. */
