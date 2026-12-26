@@ -220,7 +220,15 @@ function overviewReport(host: Host, data: HostData) {
   }
 }
 
-export const { catalog, refresh, invoke } = defineRuntimeModule<Settings>({
+export const { identify, catalog, refresh, invoke } = defineRuntimeModule<Settings>({
+  async identify(ctx) {
+    const { currentVersion, updateAvailable } = await (await ctx.fetch(new URL('/api/version', server(ctx)))).json<{ currentVersion?: string; updateAvailable?: boolean }>()
+    if (!currentVersion || updateAvailable === undefined) return null
+    const [version, major] = /^v?((\d+)\.[\d.]+)/.exec(currentVersion)?.slice(1) ?? []
+    if (Number(major) < 3) throw new Error('Haku needs Arcane 3 or later.')
+    return version ? `Arcane ${version}` : 'Arcane'
+  },
+
   async catalog(ctx) {
     read = undefined
     listed.clear()

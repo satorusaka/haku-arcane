@@ -234,3 +234,14 @@ test('updates only a container that has one waiting', async () => {
   for (const name of ['solo', 'docs-worker-2', 'gone']) assert.equal(await update.tap(name), 'declined')
   assert.deepEqual(posts(update.module.requests), [])
 })
+
+test('the Test button names Arcane, and sends nothing of the Owner’s', async () => {
+  const answering = (answer: () => Response) => startModule({ settings: { address: '192.168.1.20:3552', apiKey: 'made-up-key' }, now, respond: ({ url }) => url.pathname === '/api/version' ? answer() : new Response('', { status: 404 }) })
+  await using module = await answering(() => Response.json({ currentVersion: 'v3.4.2', releaseUrl: 'https://github.com/getarcaneapp/arcane/releases/latest', updateAvailable: false }))
+  assert.equal(await module.identify('address'), 'Arcane 3.4.2')
+  assert.ok(module.requests.length === 1 && module.requests.every(({ method, headers }) => method === 'GET' && !headers.authorization && !headers['x-api-key'] && !headers['x-emby-token'] && !headers['x-plex-token']))
+  await using other = await answering(() => new Response('<html>'))
+  await rejects(other.identify('address'), /no .+ at this address/)
+  await using wrong = await answering(() => Response.json({ currentVersion: 'v1.9.0', updateAvailable: true }))
+  await rejects(wrong.identify('address'), /needs Arcane 3 or later/)
+})
