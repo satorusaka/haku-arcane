@@ -21,6 +21,7 @@ var __module = (() => {
   var module_exports = {};
   __export(module_exports, {
     catalog: () => catalog,
+    identify: () => identify,
     invoke: () => invoke,
     refresh: () => refresh
   });
@@ -337,7 +338,14 @@ var __module = (() => {
       })
     };
   }
-  var { catalog, refresh, invoke } = defineRuntimeModule({
+  var { identify, catalog, refresh, invoke } = defineRuntimeModule({
+    async identify(ctx) {
+      const { currentVersion, updateAvailable } = await (await ctx.fetch(new URL("/api/version", server(ctx)))).json();
+      if (!currentVersion || updateAvailable === void 0) return null;
+      const [version2, major] = /^v?((\d+)\.[\d.]+)/.exec(currentVersion)?.slice(1) ?? [];
+      if (Number(major) < 3) throw new Error("Haku needs Arcane 3 or later.");
+      return version2 ? `Arcane ${version2}` : "Arcane";
+    },
     async catalog(ctx) {
       read = void 0;
       listed.clear();
