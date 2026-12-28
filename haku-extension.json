@@ -5,12 +5,12 @@
   "description": "Your Docker containers, stacks and available updates, from your own Arcane.",
   "icon": "deployed_code",
   "repository": "satorusaka/haku-arcane",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "compatibility": {
     "serverMajor": 1,
-    "haku": "0.2.0"
+    "haku": "0.3.0"
   },
-  "sdk": "0.7.0",
+  "sdk": "0.8.0",
   "iconFile": {
     "path": "release/icon.png",
     "sha256": "1cd1fcc6acf0583044f6fa83bc01f17d07b7d42f8cc82862045f8d067186948e"
@@ -31,6 +31,16 @@
     {
       "path": "release/satorusaka.arcane.updates.widget.json",
       "sha256": "dc9e4fcbc21ee3514f7c096d99174fea5224c2ac4a7d23166993eb97f0198aa8"
+    }
+  ],
+  "complications": [
+    {
+      "path": "release/satorusaka.arcane.containers-reading.complication.json",
+      "sha256": "0903c6f9568f2d1c5e71559f0580e46702ad90b1628e3c76e1bcb6e7cb92b473"
+    },
+    {
+      "path": "release/satorusaka.arcane.updates-reading.complication.json",
+      "sha256": "5bce7ce01b5b8232387e32c8c7c134b894e3f335448dbb8166b0f900358ff7d7"
     }
   ],
   "capabilities": [
