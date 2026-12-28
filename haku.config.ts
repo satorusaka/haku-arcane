@@ -1,5 +1,6 @@
 import { defineExtension } from 'haku-sdk/extension'
 import { container, overview, stacks, updates } from './src/capabilities.ts'
+import { complications } from './src/complications.ts'
 import containerWidget from './src/container.ts'
 import overviewWidget from './src/overview.ts'
 import stacksWidget from './src/stacks.ts'
@@ -12,9 +13,10 @@ export default defineExtension({
   icon: 'deployed_code',
   iconFile: 'icon.png',
   repository: 'satorusaka/haku-arcane',
-  version: '1.3.2',
-  haku: '0.2.0',
+  version: '1.4.0',
+  haku: '0.3.0',
   widgets: [updatesWidget, containerWidget, stacksWidget, overviewWidget],
+  complications,
   capabilities: [updates, container, stacks, overview],
   settings: [
     { key: 'address', label: 'Arcane address', type: 'address' },

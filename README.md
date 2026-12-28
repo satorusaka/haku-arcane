@@ -15,6 +15,8 @@ Available updates, Stacks and Docker overview can each show up to eight servers 
 
 Other long lists scroll by themselves. The widgets can't start or stop anything yet.
 
+Full pages can show a server's available updates, and how many containers run or are unhealthy.
+
 ## Set it up
 
 Needs Arcane 3 or later.
@@ -48,6 +50,7 @@ Needs Node 24. `npm install` brings [haku-sdk](https://github.com/satorusaka/Hak
 | `src/module.ts` | The module Haku runs in its sandbox: Arcane's API to reports |
 | `src/capabilities.ts` | What the module reports to the four widgets |
 | `src/updates.ts`, `src/container.ts`, `src/stacks.ts`, `src/overview.ts` | The widgets; `src/parts.ts` holds what they share |
+| `src/complications.ts` | The small readings for full pages |
 | `release/`, `haku-extension.json` | What Haku installs. Generated: run `npm run build` |
 
 Tested with Arcane 3.4.2.
