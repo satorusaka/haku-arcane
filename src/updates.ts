@@ -47,7 +47,7 @@ const stackRows = scrolling(f('items'), { air: 5, empty: 'Up to date', row: item
 /** How many each server has, where there is no room for the containers. */
 const perServer = scrolling(updates.entries, { air: 1, empty: 'Up to date', row: item => line(6, wide(quiet(item['entry.name']!)), value(item.count!, { fallback: '—', level: 'secondary', typography: size(12) })) })
 
-const base = widget('satorusaka.arcane.updates', '1.2.0', 'Available updates', [updates], {
+const base = widget('satorusaka.arcane.updates', '1.3.0', 'Available updates', [updates], {
   '2x1': capsule(line(12, when(icon('deployed_code_update', undefined, 24), some), when(paint(icon('check_circle', undefined, 24), 'good'), none, is(updates.missing, 0)), when(paint(icon('cloud_off', undefined, 24), 'warn'), none, away(updates)),
     when(stack({ axis: 'horizontal', align: 'baseline', gap: 5 }, value(f('count'), { typography: size(20, 'medium') }), ...noun(words => quiet(words, 13))), some), when(name('Up to date', 14), none, is(updates.missing, 0)), when(missing(updates), none))),
   '2x2': column(0, when(column(4, heading('deployed_code_update', 'Updates'), value(f('count'), { typography: size(44, 'light') }),
@@ -55,7 +55,7 @@ const base = widget('satorusaka.arcane.updates', '1.2.0', 'Available updates', [
   '4x2': column(0, when(column(4, heading('deployed_code_update', 'Updates', missing(updates), pager()), actionable), some, allowed), when(column(6, heading('deployed_code_update', 'Updates', ...fresh),
     scrolling(f('items'), { air: 3, empty: 'Up to date', row: item => line(8, wide(row(6, name(item.name!), from(item))), versions(item)) })), some, readOnly), upToDate(32)),
   '4x3': column(0, when(column(6, total([missing(updates), pager()], true), actionable), some, allowed), when(column(8, total(fresh), stackRows), some, readOnly), upToDate(40)),
-  '4x4': column(0, when(column(8, total(fresh), when(actionable, allowed), when(stackRows, readOnly)), some), upToDate(40)),
+  '4x4..4x8': column(0, when(column(8, total(fresh), when(actionable, allowed), when(stackRows, readOnly)), some), upToDate(40)),
 }, settings, palette)
 
 const item = (name: string, stack: string, from: string, to: string, major = false) => ({ id: name, name, stack, from, to, major, updating: false, problem: null })

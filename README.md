@@ -4,9 +4,9 @@ A Haku extension that shows your Docker containers, stacks and available updates
 
 ![The widgets](docs/widgets-dark.png)
 
-- **Available updates** (2×1, 2×2, 4×2, 4×3, 4×4): how many containers have an update, and which. A new major version is amber. "New image" means the same tag has a newer image, without a version Arcane could name. Turn on **Allow updates** in the widget's settings for an Update button on each row (4×2 and up). It acts on a second tap, and the list then turns pages instead of scrolling.
+- **Available updates** (2×1, 2×2, 4×2 to 4×8): how many containers have an update, and which. A new major version is amber. "New image" means the same tag has a newer image, without a version Arcane could name. Turn on **Allow updates** in the widget's settings for an Update button on each row (4×2 and up). It acts on a second tap, and the list then turns pages instead of scrolling.
 - **Container** (2×1, 2×2, 4×2): one container's status, CPU and memory, and its update if there is one.
-- **Stacks** (2×2, 4×2, 4×3, 4×4): every stack with how many of its services run. Stacks that aren't fully running, or have an unhealthy container, come first. Up to two of them (three in the larger sizes) stay on top while the rest scrolls.
+- **Stacks** (2×2 to 2×8, 4×2 to 4×8): every stack with how many of its services run. Stacks that aren't fully running, or have an unhealthy container, come first. Up to two of them (three in the larger sizes) stay on top while the rest scrolls.
 - **Docker overview** (4×2, and 4×3 to 6×8): containers running, stopped and unhealthy, and updates. The taller sizes add the containers using the most memory.
 
 Available updates, Stacks and Docker overview can each show up to eight servers as one: totals for all of them, and one list with the server's name on each row. A server that doesn't answer counts as offline.

@@ -13,7 +13,7 @@ export default defineExtension({
   icon: 'deployed_code',
   iconFile: 'icon.png',
   repository: 'satorusaka/haku-arcane',
-  version: '1.4.0',
+  version: '1.5.0',
   haku: '0.3.0',
   widgets: [updatesWidget, containerWidget, stacksWidget, overviewWidget],
   complications,
