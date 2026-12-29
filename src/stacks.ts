@@ -17,10 +17,10 @@ const list = (air: number, most: number, updates = true): WidgetNode => scrollin
 const summary = row(8, missing(stacks), when(quiet('All running'), is(f('trouble'), 0)), when(row(4, value(f('trouble'), { paint: 'warn', typography: size(12, 'medium') }),
   when(paint(text('needs a look', 'body', size(12, 'medium')), 'warn'), is(f('trouble'), 1)), when(paint(text('need a look', 'body', size(12, 'medium')), 'warn'), { field: f('trouble'), above: 1 })), trouble))
 
-const base = widget('satorusaka.arcane.stacks', '1.1.0', 'Stacks', [stacks], {
-  '2x2': column(4, heading('stacks', 'Stacks'), list(3, pinned.small, false)),
+const base = widget('satorusaka.arcane.stacks', '1.2.0', 'Stacks', [stacks], {
+  '2x2..2x8': column(4, heading('stacks', 'Stacks'), list(3, pinned.small, false)),
   '4x2': column(4, heading('stacks', 'Stacks', summary), list(3, pinned.small)),
-  '4x3..4x4': column(8, heading('stacks', 'Stacks', summary), list(6, pinned.large)),
+  '4x3..4x8': column(8, heading('stacks', 'Stacks', summary), list(6, pinned.large)),
 }, {}, palette)
 
 const item = (name: string, running: number, total: number, state = 'running', updates = 0) => ({ name, running, total, state, updates, place: { unhealthy: 0, partial: 1, stopped: 2, running: 3 }[state]! })
